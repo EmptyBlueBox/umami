@@ -770,7 +770,7 @@ type MetricEntry = PerformanceEntry & {
   }
 
   if (autoTrack && !trackingDisabled()) {
-    if (document.readyState === 'complete') {
+    if (document.readyState !== 'loading') {
       init();
     } else {
       document.addEventListener('readystatechange', init, true);
