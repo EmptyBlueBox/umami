@@ -104,7 +104,13 @@ function makeComputedSessionId(
   const createdAt = new Date(timestamp * 1000);
   const sessionSalt = getSalt(process.env.SALT_ROTATION, createdAt);
 
-  return uuid(sourceId, defaultClientInfo.ip, defaultClientInfo.userAgent, sessionSalt, distinctId ?? '');
+  return uuid(
+    sourceId,
+    defaultClientInfo.ip,
+    defaultClientInfo.userAgent,
+    sessionSalt,
+    distinctId ?? '',
+  );
 }
 
 beforeEach(() => {
@@ -250,7 +256,7 @@ describe('bot detection gate', () => {
     expect(saveEventMock).not.toHaveBeenCalled();
   });
 
-  test('DISABLE_BOT_CHECK bypasses the bot gate', async () => {
+  test('DISABLE_BOT_CHECK records bots with the bot tag', async () => {
     process.env.DISABLE_BOT_CHECK = '1';
     isbotMock.mockReturnValue(true);
 
@@ -262,7 +268,22 @@ describe('bot detection gate', () => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.not.toEqual({ beep: 'boop' });
     expect(saveEventMock).toHaveBeenCalledTimes(1);
-    expect(isbotMock).not.toHaveBeenCalled();
+    expect(saveEventMock).toHaveBeenCalledWith(expect.objectContaining({ tag: 'bot' }));
+  });
+
+  test('keeps the client tag for non-bot user agents', async () => {
+    process.env.DISABLE_BOT_CHECK = '1';
+
+    await callPOST({
+      type: 'event',
+      payload: { website: WEBSITE_ID, url: '/', tag: 'bot' },
+    });
+    await callPOST({
+      type: 'event',
+      payload: { website: WEBSITE_ID, url: '/' },
+    });
+
+    expect(saveEventMock.mock.calls.map(([event]) => event.tag)).toEqual(['bot', undefined]);
   });
 });
 

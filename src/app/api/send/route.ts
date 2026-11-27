@@ -94,7 +94,9 @@ export async function POST(request: Request) {
     );
 
     // Bot check
-    if (!process.env.DISABLE_BOT_CHECK && isbot(userAgent)) {
+    const bot = isbot(userAgent);
+
+    if (bot && !process.env.DISABLE_BOT_CHECK) {
       return json({ beep: 'boop' });
     }
 
@@ -234,7 +236,7 @@ export async function POST(request: Request) {
         // Events
         eventName: name,
         eventData: data,
-        tag,
+        tag: bot ? 'bot' : tag,
 
         // UTM
         utmSource,
