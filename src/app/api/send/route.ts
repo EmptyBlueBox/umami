@@ -1,4 +1,4 @@
-import { isbot } from 'isbot';
+import { isbot, isbotMatch } from 'isbot';
 import clickhouse from '@/lib/clickhouse';
 import { type CollectionCache, resolveIdentifiedSession } from '@/lib/collection-session';
 import { CACHE_TOKEN_TYPE, COLLECTION_TYPE, EVENT_TYPE, FIELD_LENGTH } from '@/lib/constants';
@@ -100,6 +100,8 @@ export async function POST(request: Request) {
       return json({ beep: 'boop' });
     }
 
+    const eventTag = bot ? truncateString(`bot:${getBotName(userAgent)}`, FIELD_LENGTH.tag) : tag;
+
     // IP block
     if (hasBlockedIp(ip)) {
       return forbidden();
@@ -139,6 +141,16 @@ export async function POST(request: Request) {
         distinctId,
         createdAt,
       });
+
+      if (eventTag?.startsWith('bot')) {
+        await saveSessionData({
+          websiteId: sourceId,
+          sessionId,
+          sessionData: { userAgent },
+          distinctId,
+          createdAt,
+        });
+      }
     }
 
     if (type === COLLECTION_TYPE.event) {
@@ -236,7 +248,7 @@ export async function POST(request: Request) {
         // Events
         eventName: name,
         eventData: data,
-        tag: bot ? 'bot' : tag,
+        tag: eventTag,
 
         // UTM
         utmSource,
@@ -328,4 +340,14 @@ export async function POST(request: Request) {
   } catch (e) {
     return serverError(e);
   }
+}
+
+function getBotName(userAgent: string) {
+  const match = isbotMatch(userAgent) as string;
+  const name =
+    userAgent.match(/compatible;\s*([^;)\s]+)/i)?.[1] ??
+    userAgent.split(/[\s;()]+/).find(part => part.includes(match)) ??
+    match;
+
+  return name.split('/')[0];
 }

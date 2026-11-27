@@ -46,7 +46,8 @@ vi.mock('@/queries/sql', () => ({
   updateSession: vi.fn(),
 }));
 
-vi.mock('isbot', () => ({
+vi.mock('isbot', async importOriginal => ({
+  ...(await importOriginal<typeof import('isbot')>()),
   isbot: vi.fn(),
 }));
 
@@ -256,9 +257,27 @@ describe('bot detection gate', () => {
     expect(saveEventMock).not.toHaveBeenCalled();
   });
 
-  test('DISABLE_BOT_CHECK records bots with the bot tag', async () => {
+  test.each([
+    [
+      'Mozilla/5.0 (Linux; Android 5.0) AppleWebKit/537.36 (KHTML, like Gecko) Mobile Safari/537.36 (compatible; Bytespider; https://zhanzhang.toutiao.com/)',
+      'bot:Bytespider',
+    ],
+    [
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 (compatible; meta-webindexer/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler))',
+      'bot:meta-webindexer',
+    ],
+    [
+      'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.8010.0 Safari/537.36',
+      'bot:HeadlessChrome',
+    ],
+    [
+      'Mozilla/5.0 (Linux; Android 11; moto g power (2022)) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 Chrome-Lighthouse',
+      'bot:Chrome-Lighthouse',
+    ],
+  ])('DISABLE_BOT_CHECK records %s as %s with its user agent', async (userAgent, tag) => {
     process.env.DISABLE_BOT_CHECK = '1';
     isbotMock.mockReturnValue(true);
+    getClientInfoMock.mockResolvedValue({ ...defaultClientInfo, userAgent } as any);
 
     const response = await callPOST({
       type: 'event',
@@ -267,8 +286,10 @@ describe('bot detection gate', () => {
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.not.toEqual({ beep: 'boop' });
-    expect(saveEventMock).toHaveBeenCalledTimes(1);
-    expect(saveEventMock).toHaveBeenCalledWith(expect.objectContaining({ tag: 'bot' }));
+    expect(saveEventMock).toHaveBeenCalledWith(expect.objectContaining({ tag }));
+    expect(saveSessionDataMock).toHaveBeenCalledWith(
+      expect.objectContaining({ sessionData: { userAgent } }),
+    );
   });
 
   test('keeps the client tag for non-bot user agents', async () => {
@@ -276,14 +297,21 @@ describe('bot detection gate', () => {
 
     await callPOST({
       type: 'event',
-      payload: { website: WEBSITE_ID, url: '/', tag: 'bot' },
+      payload: { website: WEBSITE_ID, url: '/', tag: 'bot:webdriver' },
     });
     await callPOST({
       type: 'event',
       payload: { website: WEBSITE_ID, url: '/' },
     });
 
-    expect(saveEventMock.mock.calls.map(([event]) => event.tag)).toEqual(['bot', undefined]);
+    expect(saveEventMock.mock.calls.map(([event]) => event.tag)).toEqual([
+      'bot:webdriver',
+      undefined,
+    ]);
+    expect(saveSessionDataMock).toHaveBeenCalledTimes(1);
+    expect(saveSessionDataMock).toHaveBeenCalledWith(
+      expect.objectContaining({ sessionData: { userAgent: defaultClientInfo.userAgent } }),
+    );
   });
 });
 
