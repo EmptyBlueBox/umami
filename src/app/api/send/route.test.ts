@@ -292,6 +292,24 @@ describe('bot detection gate', () => {
     );
   });
 
+  test('tags bot performance events', async () => {
+    process.env.DISABLE_BOT_CHECK = '1';
+    isbotMock.mockReturnValue(true);
+    getClientInfoMock.mockResolvedValue({
+      ...defaultClientInfo,
+      userAgent: 'Mozilla/5.0 (compatible; Bytespider; https://zhanzhang.toutiao.com/)',
+    } as any);
+
+    await callPOST({
+      type: 'performance',
+      payload: { website: WEBSITE_ID, url: '/', lcp: 2500 },
+    });
+
+    expect(saveEventMock).toHaveBeenCalledWith(
+      expect.objectContaining({ eventType: EVENT_TYPE.performance, tag: 'bot:Bytespider' }),
+    );
+  });
+
   test('keeps the client tag for non-bot user agents', async () => {
     process.env.DISABLE_BOT_CHECK = '1';
 

@@ -314,6 +314,7 @@ export async function POST(request: Request) {
         urlPath,
         pageTitle: safeDecodeURIComponent(title),
         eventType: EVENT_TYPE.performance,
+        tag: eventTag,
         browser,
         os,
         device,

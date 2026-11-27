@@ -49,7 +49,6 @@ export function FilterEditForm({ websiteId, onChange, onClose }: FilterEditFormP
           'referrer',
           'query',
           'event',
-          'tag',
           'distinctId',
           'utmSource',
           'utmMedium',
