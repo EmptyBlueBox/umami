@@ -104,6 +104,19 @@ test('resolves the session with the same identity rules as tracked events', asyn
   );
 });
 
+test('creates the session with the visitor location', async () => {
+  const location = { country: 'JP', region: 'JP-13', city: 'Tokyo' };
+  mocks.getClientInfo.mockResolvedValueOnce({
+    ip: '127.0.0.1',
+    userAgent: 'Mozilla/5.0',
+    ...location,
+  });
+
+  await collectError(createRequest(), payload);
+
+  expect(mocks.createSession).toHaveBeenCalledWith(expect.objectContaining(location));
+});
+
 // Errors are kept like other analytics data, so age alone never rejects a retried error.
 test('accepts old errors because there is no retention window', async () => {
   const old = { ...payload, timestamp: Date.now() - 365 * 86400000 };

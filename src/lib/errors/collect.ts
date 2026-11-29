@@ -99,6 +99,9 @@ export async function collectError(request: Request, payload: ErrorPayload) {
         device: info.device,
         screen: payload.screen,
         language: payload.language,
+        country: info.country,
+        region: info.region,
+        city: info.city,
         distinctId: payload.id,
         createdAt: new Date(payload.timestamp),
       });
