@@ -333,14 +333,16 @@ describe('bot detection gate', () => {
   });
 
   test.each([
-    ['375x812', 'en-US', 'CN', 'bot:375x812'],
-    ['375x812', 'en-US', 'US', undefined],
-    ['800x600', 'zh-CN', 'US', 'bot:800x600'],
-    ['1280x1200', 'en-US', 'CN', 'bot:1280x1200'],
+    ['375x812', 'en-US', { country: 'CN' }, 'bot:375x812'],
+    ['375x812', 'en-US', { country: 'CN', browser: 'ios' }, undefined],
+    ['800x600', 'en-US', { os: 'Linux' }, 'bot:800x600'],
+    ['800x600', 'zh-CN', { os: 'Linux' }, undefined],
+    ['1280x1200', 'en-US', { country: 'SG' }, 'bot:1280x1200'],
+    ['1280x2275', 'zh-CN', { os: 'Mac OS' }, 'bot:1280x2275'],
   ])(
-    'tags crawler screen %s %s from %s as %s without its user agent',
-    async (screen, language, country, tag) => {
-      getClientInfoMock.mockResolvedValue({ ...defaultClientInfo, country } as any);
+    'tags crawler screen %s %s with %o as %s without its user agent',
+    async (screen, language, clientInfo, tag) => {
+      getClientInfoMock.mockResolvedValue({ ...defaultClientInfo, ...clientInfo } as any);
 
       await callPOST({
         type: 'event',

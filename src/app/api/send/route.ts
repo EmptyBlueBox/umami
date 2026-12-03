@@ -102,7 +102,8 @@ export async function POST(request: Request) {
 
     const requestTag = bot ? truncateString(`bot:${getBotName(userAgent)}`, FIELD_LENGTH.tag) : tag;
     const eventTag =
-      requestTag ?? (isCrawlerScreen(screen, language, country) ? `bot:${screen}` : undefined);
+      requestTag ??
+      (isCrawlerScreen(screen, language, country, os, browser) ? `bot:${screen}` : undefined);
 
     // IP block
     if (hasBlockedIp(ip)) {
@@ -144,7 +145,7 @@ export async function POST(request: Request) {
         createdAt,
       });
 
-      if (requestTag?.startsWith('bot')) {
+      if (requestTag?.startsWith('bot:')) {
         await saveSessionData({
           websiteId: sourceId,
           sessionId,
@@ -345,10 +346,27 @@ export async function POST(request: Request) {
   }
 }
 
-function isCrawlerScreen(screen: string, language: string, country: string) {
+function isCrawlerScreen(
+  screen: string,
+  language: string,
+  country: string,
+  os: string,
+  browser: string,
+) {
   return (
-    ['800x600', '1280x1200', '1280x2275'].includes(screen) ||
-    (screen === '375x812' && language === 'en-US' && ['CN', 'HK'].includes(country))
+    (screen === '375x812' &&
+      language === 'en-US' &&
+      ['CN', 'HK'].includes(country) &&
+      ['chrome', 'crios'].includes(browser)) ||
+    (screen === '1280x1200' &&
+      language === 'en-US' &&
+      ['Windows 7', 'Windows 10'].includes(os) &&
+      browser === 'chrome') ||
+    (screen === '800x600' &&
+      language === 'en-US' &&
+      ['Linux', 'Android OS'].includes(os) &&
+      browser === 'chrome') ||
+    (screen === '1280x2275' && language === 'zh-CN' && os === 'Mac OS' && browser === 'chrome')
   );
 }
 
