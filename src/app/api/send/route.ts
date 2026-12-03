@@ -100,7 +100,9 @@ export async function POST(request: Request) {
       return json({ beep: 'boop' });
     }
 
-    const eventTag = bot ? truncateString(`bot:${getBotName(userAgent)}`, FIELD_LENGTH.tag) : tag;
+    const requestTag = bot ? truncateString(`bot:${getBotName(userAgent)}`, FIELD_LENGTH.tag) : tag;
+    const eventTag =
+      requestTag ?? (isCrawlerScreen(screen, language, country) ? `bot:${screen}` : undefined);
 
     // IP block
     if (hasBlockedIp(ip)) {
@@ -142,7 +144,7 @@ export async function POST(request: Request) {
         createdAt,
       });
 
-      if (eventTag?.startsWith('bot')) {
+      if (requestTag?.startsWith('bot')) {
         await saveSessionData({
           websiteId: sourceId,
           sessionId,
@@ -341,6 +343,13 @@ export async function POST(request: Request) {
   } catch (e) {
     return serverError(e);
   }
+}
+
+function isCrawlerScreen(screen: string, language: string, country: string) {
+  return (
+    ['800x600', '1280x1200', '1280x2275'].includes(screen) ||
+    (screen === '375x812' && language === 'en-US' && ['CN', 'HK'].includes(country))
+  );
 }
 
 function getBotName(userAgent: string) {

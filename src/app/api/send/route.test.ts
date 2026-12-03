@@ -331,6 +331,26 @@ describe('bot detection gate', () => {
       expect.objectContaining({ sessionData: { userAgent: defaultClientInfo.userAgent } }),
     );
   });
+
+  test.each([
+    ['375x812', 'en-US', 'CN', 'bot:375x812'],
+    ['375x812', 'en-US', 'US', undefined],
+    ['800x600', 'zh-CN', 'US', 'bot:800x600'],
+    ['1280x1200', 'en-US', 'CN', 'bot:1280x1200'],
+  ])(
+    'tags crawler screen %s %s from %s as %s without its user agent',
+    async (screen, language, country, tag) => {
+      getClientInfoMock.mockResolvedValue({ ...defaultClientInfo, country } as any);
+
+      await callPOST({
+        type: 'event',
+        payload: { website: WEBSITE_ID, url: '/', screen, language },
+      });
+
+      expect(saveEventMock).toHaveBeenCalledWith(expect.objectContaining({ tag }));
+      expect(saveSessionDataMock).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe('IP blocklist', () => {
