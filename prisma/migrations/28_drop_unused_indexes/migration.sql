@@ -1,0 +1,14 @@
+DROP INDEX "session_website_id_created_at_idx";
+DROP INDEX "session_website_id_created_at_browser_idx";
+DROP INDEX "session_website_id_created_at_os_idx";
+DROP INDEX "session_website_id_created_at_device_idx";
+DROP INDEX "session_website_id_created_at_language_idx";
+DROP INDEX "session_website_id_created_at_country_idx";
+DROP INDEX "session_website_id_created_at_region_idx";
+DROP INDEX "session_website_id_created_at_city_idx";
+DROP INDEX "website_event_visit_id_idx";
+DROP INDEX "website_event_website_id_created_at_url_query_idx";
+DROP INDEX "website_event_website_id_created_at_referrer_domain_idx";
+DROP INDEX "website_event_website_id_created_at_page_title_idx";
+DROP INDEX "website_event_website_id_created_at_event_name_idx";
+DROP INDEX "website_event_website_id_visit_id_created_at_idx";
